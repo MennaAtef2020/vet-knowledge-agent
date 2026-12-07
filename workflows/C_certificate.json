@@ -1,0 +1,129 @@
+{
+  "name": "C - Certificate",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "course"
+            },
+            {
+              "name": "chat_id"
+            }
+          ]
+        }
+      },
+      "id": "0b643bac-6068-47ab-837f-30fbf7a479f1",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds a one-page landscape PDF certificate (no external libs). Use English letters for the name.\nconst clean = s => String(s || '').replace(/[^\\x20-\\x7E]/g, '').replace(/([()\\\\])/g, '\\\\$1');\nconst name = clean($json.name) || 'Participant';\nconst course = clean($json.course) || 'Veterinary Consultation';\nconst date = new Date().toISOString().slice(0, 10);\nconst W = 842, H = 595;\nconst center = (txt, size, y) => {\n  const x = Math.max(20, (W - txt.length * size * 0.5) / 2);\n  return `BT /F1 ${size} Tf ${x.toFixed(1)} ${y} Td (${txt}) Tj ET\\n`;\n};\nlet content = '2 w 30 30 782 535 re S\\n1 w 40 40 762 515 re S\\n';\ncontent += center('CERTIFICATE OF COMPLETION', 34, 440);\ncontent += center('This is to certify that', 16, 380);\ncontent += center(name, 32, 320);\ncontent += center('has successfully completed', 16, 270);\ncontent += center(course, 22, 225);\ncontent += center('Date: ' + date, 14, 140);\ncontent += center('Vet Knowledge Agent', 12, 80);\nconst objs = [\n  '<< /Type /Catalog /Pages 2 0 R >>',\n  '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',\n  `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>`,\n  `<< /Length ${content.length} >>\\nstream\\n${content}endstream`,\n  '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>',\n];\nlet pdf = '%PDF-1.4\\n';\nconst offs = [];\nobjs.forEach((o, i) => { offs.push(pdf.length); pdf += `${i + 1} 0 obj\\n${o}\\nendobj\\n`; });\nconst xref = pdf.length;\npdf += `xref\\n0 ${objs.length + 1}\\n0000000000 65535 f \\n`;\noffs.forEach(o => { pdf += String(o).padStart(10, '0') + ' 00000 n \\n'; });\npdf += `trailer\\n<< /Size ${objs.length + 1} /Root 1 0 R >>\\nstartxref\\n${xref}\\n%%EOF`;\nconst binary = await this.helpers.prepareBinaryData(Buffer.from(pdf, 'latin1'), `certificate_${name.replace(/\\s+/g, '_')}.pdf`, 'application/pdf');\nreturn [{ json: { chat_id: $json.chat_id, name, course }, binary: { data: binary } }];\n"
+      },
+      "id": "ac08cfd9-fc77-4f2f-8b83-67f414615043",
+      "name": "Build PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "={{ $json.chat_id }}",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {
+          "caption": "Your certificate"
+        }
+      },
+      "id": "7e8ad17a-ec2f-4036-8e3e-b2cd7cde4328",
+      "name": "Send Certificate",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ca2e6dc8-bd56-4628-a3f6-eafa0a0d0ae8",
+              "name": "result",
+              "value": "Certificate sent to the user.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b3251081-ddba-4a83-875e-9812d9966057",
+      "name": "Return Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Build PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build PDF": {
+      "main": [
+        [
+          {
+            "node": "Send Certificate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Certificate": {
+      "main": [
+        [
+          {
+            "node": "Return Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
