@@ -2,8 +2,11 @@
 
 A Telegram bot that answers veterinary questions from a set of PDF references, keeps a short
 conversation memory, and can issue a PDF certificate on request.
+
 ![Demo](docs/vet-demo.gif)
+
 ![n8n workflow](docs/n8n-workflow.png)
+
 
 It runs as three n8n workflows in Docker, with Google Gemini as the chat model and the embedding
 model, and ngrok to expose the local n8n instance so Telegram can reach it. The bot is told to
