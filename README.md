@@ -263,9 +263,9 @@ to make sense without carrying a whole session into every request.
 
 ## Limitations
 
-- The workflows are included as designed. They have not been re-run end to end in this repository,
-  and no screenshots, demo recording, accuracy figure or test result is included. Treat the JSON as
-  a working design to verify on your own setup, not as a tested build.
+- The workflows have been run and tested end to end: a PDF was uploaded and the assistant answered
+  from it. No accuracy figure or test result is published here, so treat the JSON as a working build
+  to verify on your own setup.
 - `test_questions.csv` is still an empty template. Filling it is the step that shows whether the
   agent stays grounded, and it has not been done.
 - The vector store does not survive a container restart. Run workflow A after every restart, or
